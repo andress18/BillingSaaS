@@ -37,9 +37,9 @@ public class MailKitEmailService : IEmailService
             return;
         }
 
-        var host = _configuration["Smtp:Host"] ?? "smtp-relay.brevo.com";
-        var portStr = _configuration["Smtp:Port"] ?? "587";
-        int.TryParse(portStr, out var port);
+        var host = _configuration["Smtp:Host"]!;
+        var portStr = _configuration["Smtp:Port"]!;
+        _ = int.TryParse(portStr, out var port);
         if (port <= 0) port = 587;
 
         var userName = _configuration["Smtp:UserName"];
