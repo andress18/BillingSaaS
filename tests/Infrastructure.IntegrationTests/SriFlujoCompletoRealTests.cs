@@ -70,7 +70,7 @@ public class SriFlujoCompletoRealTests
         var puntoEmision = "001";
         // Fecha de emisión según la zona horaria oficial de Ecuador (UTC-5)
         var fechaEmision = DateTime.UtcNow.AddHours(-5).Date;
-        var ambiente = 1; // 1 = Pruebas / Certificación
+        var ambiente = 2; // 1 = Pruebas / Certificación
 
         TestContext.Progress.WriteLine($"=== INICIANDO PRUEBA REAL EN SRI (Ambiente {ambiente}) ===");
         TestContext.Progress.WriteLine($"Emisor RUC: {ruc}");

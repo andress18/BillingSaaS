@@ -25,7 +25,7 @@ public class ConfigurarEmisorCommandValidatorTests
             DireccionMatriz = "Quito",
             CodigoEstablecimiento = "001",
             PuntoEmision = "001",
-            Ambiente = 1
+            Ambiente = 2
         };
 
         var result = _validator.Validate(command);
@@ -42,7 +42,7 @@ public class ConfigurarEmisorCommandValidatorTests
             DireccionMatriz = "Quito",
             CodigoEstablecimiento = establecimiento,
             PuntoEmision = "001",
-            Ambiente = 1
+            Ambiente = 2
         };
 
         var result = _validator.Validate(command);
@@ -60,7 +60,7 @@ public class ConfigurarEmisorCommandValidatorTests
             DireccionMatriz = "Quito",
             CodigoEstablecimiento = "001",
             PuntoEmision = puntoEmision,
-            Ambiente = 1
+            Ambiente = 2
         };
 
         var result = _validator.Validate(command);

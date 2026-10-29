@@ -15,7 +15,7 @@ public record ConfigurarEmisorCommand : IRequest<int>
     public string? DireccionEstablecimiento { get; init; }
     public string CodigoEstablecimiento { get; init; } = "001";
     public string PuntoEmision { get; init; } = "001";
-    public int Ambiente { get; init; } = 1; // 1: Pruebas, 2: Produccion
+    public int Ambiente { get; init; } = 2; // 1: Pruebas, 2: Produccion
     public bool ObligadoContabilidad { get; init; }
     public string? RegimenRimpe { get; init; }
     public string? ContribuyenteEspecial { get; init; }
