@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Security.Cryptography.Xml;
+using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 using BillingSaaS.Application.Common.Interfaces;
@@ -91,6 +92,19 @@ namespace BillingSaaS.Infrastructure.Servicios
             // Convertir número de serie hexadecimal a representación decimal exacta
             var serialNumberDecimal = BigInteger.Parse("0" + cert.SerialNumber, NumberStyles.HexNumber).ToString();
 
+            // Normalizar el nombre del emisor para compatibilidad entre Windows (CryptoAPI) y Linux (OpenSSL).
+            // En Linux/Azure, OpenSSL traduce el OID 2.5.4.97 (común en Uanataca) como "organizationIdentifier=",
+            // el cual es rechazado por el validador XAdES de SRI en Java. En Windows se emite como "OID.2.5.4.97=".
+            var issuerName = cert.Issuer;
+            if (issuerName.Contains("organizationIdentifier=", StringComparison.OrdinalIgnoreCase))
+            {
+                issuerName = Regex.Replace(
+                    issuerName,
+                    @"\borganizationIdentifier=",
+                    "OID.2.5.4.97=",
+                    RegexOptions.IgnoreCase);
+            }
+
             string xadesNamespace = "http://uri.etsi.org/01903/v1.3.2#";
 
             var xadesXml = $@"
@@ -105,7 +119,7 @@ namespace BillingSaaS.Infrastructure.Servicios
                                     <DigestValue>{certDigestBase64}</DigestValue>
                                 </etsi:CertDigest>
                                 <etsi:IssuerSerial>
-                                    <X509IssuerName>{cert.Issuer}</X509IssuerName>
+                                    <X509IssuerName>{issuerName}</X509IssuerName>
                                     <X509SerialNumber>{serialNumberDecimal}</X509SerialNumber>
                                 </etsi:IssuerSerial>
                             </etsi:Cert>
