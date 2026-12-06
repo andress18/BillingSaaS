@@ -2,6 +2,8 @@ using BillingSaaS.Application.Common.Models;
 
 namespace BillingSaaS.Application.Common.Interfaces;
 
+public record TenantUserInfo(string? UserName, string? Email);
+
 public interface IIdentityService
 {
     Task<string?> GetUserNameAsync(string userId);
@@ -17,6 +19,10 @@ public interface IIdentityService
     Task<(Result Result, string UserId)> CreateUserWithTenantAsync(string userName, string password, Guid tenantId, string? role = null);
 
     Task<(Result Result, string UserId)> CreateUserWithTenantAsync(string userName, string? email, string password, Guid tenantId, string? role = null);
+
+    Task<Dictionary<Guid, TenantUserInfo>> GetPrimaryUsersByTenantIdsAsync(
+        IEnumerable<Guid> tenantIds,
+        CancellationToken cancellationToken = default);
 
     Task<Result> DeleteUserAsync(string userId);
 }

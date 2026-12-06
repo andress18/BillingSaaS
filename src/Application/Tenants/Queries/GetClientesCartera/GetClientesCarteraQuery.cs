@@ -15,6 +15,8 @@ public record ClienteCarteraDto
 {
     public Guid TenantId { get; init; }
     public string NombreOrganizacion { get; init; } = string.Empty;
+    public string? AdminUsername { get; init; }
+    public string? AdminEmail { get; init; }
     public Guid? PartnerId { get; init; }
     public string? PartnerNombre { get; init; }
     public DateTime FechaRegistro { get; init; }
@@ -23,9 +25,12 @@ public record ClienteCarteraDto
     public DateTime? FechaActivacion { get; init; }
 
     // Suscripción
+    public int? PlanId { get; init; }
     public string PlanCodigo { get; init; } = string.Empty;
     public string PlanNombre { get; init; } = string.Empty;
+    public string FrecuenciaSuscripcion { get; init; } = "ANUAL";
     public string SuscripcionEstado { get; init; } = string.Empty;
+    public DateTime? FechaInicioSuscripcion { get; init; }
     public DateTime? FechaVencimientoSuscripcion { get; init; }
     public int DiasRestantesSuscripcion { get; init; }
 
@@ -124,6 +129,9 @@ public class GetClientesCarteraQueryHandler : IRequestHandler<GetClientesCartera
             .Select(g => new { TenantId = g.Key, Total = g.Count() })
             .ToDictionaryAsync(x => x.TenantId, x => x.Total, cancellationToken);
 
+        var usuariosPorTenant = await _identityService.GetPrimaryUsersByTenantIdsAsync(tenantIds, cancellationToken)
+            ?? new Dictionary<Guid, TenantUserInfo>();
+
         var resultado = new List<ClienteCarteraDto>();
 
         foreach (var tenant in tenants)
@@ -131,6 +139,7 @@ public class GetClientesCarteraQueryHandler : IRequestHandler<GetClientesCartera
             suscripciones.TryGetValue(tenant.Id, out var sub);
             emisores.TryGetValue(tenant.Id, out var emisor);
             conteoFacturas.TryGetValue(tenant.Id, out int facturasCount);
+            usuariosPorTenant.TryGetValue(tenant.Id, out var usuarioInfo);
 
             string? partnerNombre = null;
             if (tenant.PartnerId.HasValue)
@@ -139,6 +148,15 @@ public class GetClientesCarteraQueryHandler : IRequestHandler<GetClientesCartera
             }
 
             int diasRestantesSub = sub?.ObtenerDiasRestantes(ahoraUtc) ?? 0;
+            string suscripcionEstado = sub == null
+                ? "INACTIVO"
+                : sub.Estado == "CANCELADO" || sub.Estado == TenantEstados.PendientePago
+                    ? sub.Estado
+                    : !sub.EstaVigente(ahoraUtc)
+                        ? "VENCIDO"
+                        : sub.EstaEnPeriodoGracia(ahoraUtc)
+                            ? "PERIODO_GRACIA"
+                            : sub.Estado;
             bool tieneFirma = emisor != null && emisor.TieneCertificadoValido();
             DateTime? caducidadFirma = emisor?.FechaCaducidadCertificado;
             int? diasRestantesFirma = caducidadFirma.HasValue
@@ -149,6 +167,8 @@ public class GetClientesCarteraQueryHandler : IRequestHandler<GetClientesCartera
             {
                 TenantId = tenant.Id,
                 NombreOrganizacion = tenant.Nombre,
+                AdminUsername = usuarioInfo?.UserName,
+                AdminEmail = usuarioInfo?.Email,
                 PartnerId = tenant.PartnerId,
                 PartnerNombre = partnerNombre,
                 FechaRegistro = tenant.Created.UtcDateTime,
@@ -156,9 +176,12 @@ public class GetClientesCarteraQueryHandler : IRequestHandler<GetClientesCartera
                 TokenActivacion = isAdmin ? tenant.TokenActivacion : null,
                 FechaActivacion = tenant.FechaActivacion,
 
+                PlanId = sub?.PlanId,
                 PlanCodigo = sub?.Plan?.Codigo ?? "SIN_PLAN",
                 PlanNombre = sub?.Plan?.Nombre ?? "Sin Suscripción",
-                SuscripcionEstado = sub?.Estado ?? "INACTIVO",
+                FrecuenciaSuscripcion = sub?.Frecuencia ?? "ANUAL",
+                SuscripcionEstado = suscripcionEstado,
+                FechaInicioSuscripcion = sub?.FechaInicio,
                 FechaVencimientoSuscripcion = sub?.FechaVencimiento,
                 DiasRestantesSuscripcion = diasRestantesSub,
 

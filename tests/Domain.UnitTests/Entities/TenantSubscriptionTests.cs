@@ -118,4 +118,43 @@ public class TenantSubscriptionTests
         sub.FechaVencimiento.ShouldBe(nuevoVencimiento);
         sub.Estado.ShouldBe("ACTIVO");
     }
+
+    [Test]
+    public void ActualizarVigencia_ConFechaFutura_DebeActualizarFechasYMarcarActivo()
+    {
+        var hoy = new DateTime(2026, 12, 6, 12, 0, 0, DateTimeKind.Utc);
+        var sub = TenantSubscription.Crear(
+            tenantId: Guid.NewGuid(),
+            planId: 1,
+            frecuencia: "ANUAL",
+            fechaInicio: hoy.AddYears(-1),
+            fechaVencimiento: hoy.AddDays(-10),
+            estado: "VENCIDO"
+        );
+
+        var nuevoInicio = hoy;
+        var nuevoVencimiento = hoy.AddYears(1);
+        sub.ActualizarVigencia(nuevoVencimiento, nuevoInicio, hoy);
+
+        sub.FechaInicio.ShouldBe(nuevoInicio);
+        sub.FechaVencimiento.ShouldBe(nuevoVencimiento);
+        sub.Estado.ShouldBe("ACTIVO");
+        sub.EstaVigente(hoy).ShouldBeTrue();
+    }
+
+    [Test]
+    public void ActualizarVigencia_FechaVencimientoAnteriorAInicio_DebeLanzarExcepcion()
+    {
+        var hoy = new DateTime(2026, 12, 6, 12, 0, 0, DateTimeKind.Utc);
+        var sub = TenantSubscription.Crear(
+            tenantId: Guid.NewGuid(),
+            planId: 1,
+            frecuencia: "ANUAL",
+            fechaInicio: hoy.AddMonths(-1),
+            fechaVencimiento: hoy.AddMonths(1)
+        );
+
+        Should.Throw<ArgumentException>(() =>
+            sub.ActualizarVigencia(hoy.AddDays(-5), hoy, hoy));
+    }
 }

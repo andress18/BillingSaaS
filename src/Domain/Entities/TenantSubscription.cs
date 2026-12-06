@@ -95,21 +95,43 @@ public class TenantSubscription : BaseAuditableEntity
         Estado = "ACTIVO";
     }
 
-    public void ActualizarVigencia(DateTime fechaVencimiento, DateTime? fechaInicio = null)
+    public void ActualizarVigencia(DateTime fechaVencimiento, DateTime? fechaInicio = null, DateTime? fechaReferenciaUtc = null)
     {
-        if (fechaInicio.HasValue && fechaInicio.Value > DateTime.MinValue)
+        var inicioEfectivo = fechaInicio.HasValue && fechaInicio.Value > DateTime.MinValue
+            ? fechaInicio.Value
+            : FechaInicio;
+
+        if (fechaVencimiento < inicioEfectivo)
         {
-            FechaInicio = fechaInicio.Value;
+            throw new ArgumentException("La fecha de vencimiento no puede ser anterior a la fecha de inicio.", nameof(fechaVencimiento));
         }
 
+        FechaInicio = inicioEfectivo;
         FechaVencimiento = fechaVencimiento;
-        if (DateTime.UtcNow <= FechaVencimiento.AddDays(DiasGracia))
+
+        var referenciaUtc = fechaReferenciaUtc ?? DateTime.UtcNow;
+        Estado = referenciaUtc <= FechaVencimiento.AddDays(DiasGracia)
+            ? "ACTIVO"
+            : "VENCIDO";
+    }
+
+    public void ActualizarPlanYFrecuencia(int? planId, string? frecuencia)
+    {
+        if (planId.HasValue)
         {
-            Estado = "ACTIVO";
+            if (planId.Value <= 0)
+                throw new ArgumentException("El PlanId debe ser válido.", nameof(planId));
+
+            PlanId = planId.Value;
         }
-        else
+
+        if (!string.IsNullOrWhiteSpace(frecuencia))
         {
-            Estado = "VENCIDO";
+            var freq = frecuencia.Trim().ToUpperInvariant();
+            if (freq is not ("MENSUAL" or "ANUAL"))
+                throw new ArgumentException("La frecuencia debe ser 'MENSUAL' o 'ANUAL'.", nameof(frecuencia));
+
+            Frecuencia = freq;
         }
     }
 

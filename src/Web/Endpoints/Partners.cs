@@ -1,4 +1,5 @@
 using BillingSaaS.Application.Tenants.Commands.ActivarTenant;
+using BillingSaaS.Application.Tenants.Commands.ActualizarSuscripcionTenant;
 using BillingSaaS.Application.Tenants.Commands.OnboardingCliente;
 using BillingSaaS.Application.Tenants.Queries.GetClientesCartera;
 using BillingSaaS.Domain.Constants;
@@ -25,6 +26,9 @@ public class Partners : IEndpointGroup
             .RequireAuthorization(new AuthorizeAttribute { Roles = Roles.Administrator });
 
         groupBuilder.MapPost(ActivarClientePorToken, "clientes/activar-por-token")
+            .RequireAuthorization(new AuthorizeAttribute { Roles = Roles.Administrator });
+
+        groupBuilder.MapPut(ActualizarSuscripcionCliente, "clientes/{tenantId:guid}/suscripcion")
             .RequireAuthorization(new AuthorizeAttribute { Roles = Roles.Administrator });
     }
 
@@ -76,7 +80,33 @@ public class Partners : IEndpointGroup
         });
         return TypedResults.Ok(response);
     }
+
+    [EndpointSummary("Actualizar fechas y vigencia de suscripción de cliente (SuperAdmin)")]
+    [EndpointDescription("Permite al administrador actualizar manualmente las fechas de inicio y vencimiento (y opcionalmente el plan o frecuencia) de la suscripción de un cliente existente y rehabilitar su acceso.")]
+    public static async Task<Ok<ActualizarSuscripcionTenantResponseDto>> ActualizarSuscripcionCliente(
+        ISender sender,
+        [FromRoute] Guid tenantId,
+        [FromBody] ActualizarSuscripcionClienteRequest request)
+    {
+        var response = await sender.Send(new ActualizarSuscripcionTenantCommand
+        {
+            TenantId = tenantId,
+            FechaInicio = request.FechaInicio,
+            FechaVencimiento = request.FechaVencimiento,
+            PlanId = request.PlanId,
+            Frecuencia = request.Frecuencia,
+            ActivarTenant = request.ActivarTenant
+        });
+        return TypedResults.Ok(response);
+    }
 }
 
 public record ActivarPorTokenRequest(string Token, int DiasVigencia = 365);
+
+public record ActualizarSuscripcionClienteRequest(
+    DateTime FechaInicio,
+    DateTime FechaVencimiento,
+    int? PlanId = null,
+    string? Frecuencia = null,
+    bool ActivarTenant = true);
 

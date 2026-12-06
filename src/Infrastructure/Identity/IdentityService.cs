@@ -93,6 +93,33 @@ public class IdentityService : IIdentityService
         return result.Succeeded;
     }
 
+    public async Task<Dictionary<Guid, TenantUserInfo>> GetPrimaryUsersByTenantIdsAsync(
+        IEnumerable<Guid> tenantIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = tenantIds.Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return new Dictionary<Guid, TenantUserInfo>();
+        }
+
+        var users = await _userManager.Users
+            .AsNoTracking()
+            .Where(u => ids.Contains(u.TenantId))
+            .Select(u => new { u.TenantId, u.UserName, u.Email })
+            .ToListAsync(cancellationToken);
+
+        return users
+            .GroupBy(u => u.TenantId)
+            .ToDictionary(
+                g => g.Key,
+                g =>
+                {
+                    var first = g.First();
+                    return new TenantUserInfo(first.UserName, first.Email);
+                });
+    }
+
     public async Task<Result> DeleteUserAsync(string userId)
     {
         var user = await _userManager.FindByIdAsync(userId);
